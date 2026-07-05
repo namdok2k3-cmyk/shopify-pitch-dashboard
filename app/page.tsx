@@ -1,34 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { 
-  TrendingUp, 
-  TrendingDown,
-  Target, 
-  ShieldAlert, 
-  PieChart, 
-  Activity,
-  Zap,
-  Globe,
-  Briefcase,
-  Info,
-  Users,
-  Radio,
-  X,
-  Clock,
-  Download,
-  BarChart3,
-  ExternalLink,
-  ChevronRight,
-  Sparkles,
-  Send,
-  Loader2,
-  Bot,
-  Mail,
-  Phone,
-  Languages,
-  DollarSign
+import {
+  TrendingUp, TrendingDown, Target, ShieldAlert, PieChart, Activity, Zap, Globe,
+  Briefcase, Info, Users, Radio, X, Clock, BarChart3, ChevronRight, Sparkles,
+  Send, Loader2, Bot, Mail, Phone, Languages, DollarSign, Terminal, Lock,
+  Network, Leaf, Heart, Percent, Building2
 } from 'lucide-react';
+import {
+  ComposedChart, Bar, Line, Area, AreaChart, BarChart, XAxis, YAxis,
+  CartesianGrid, Tooltip, ResponsiveContainer, PieChart as RePieChart, Pie,
+  Cell, ReferenceLine, Legend
+} from 'recharts';
 
 // --- STATIC DATA ---
 const reportBasePrice = 82.50;
@@ -42,12 +25,65 @@ const sensitivityData = [
   { wacc: '8.5%', tgrs: [{ tgr: '3.0%', val: 64 }, { tgr: '3.5%', val: 69 }, { tgr: '4.0%', val: 75 }, { tgr: '4.5%', val: 82 }, { tgr: '5.0%', val: 91 }] },
 ];
 
-const baseProjections = [
-  { year: '2024E', rev: 8.5, revGrowth: 21.0, ebit: 12.0, fcf: 1.1 },
-  { year: '2026E', rev: 12.4, revGrowth: 20.0, ebit: 16.0, fcf: 2.0 },
-  { year: '2029E', rev: 20.3, revGrowth: 17.0, ebit: 21.0, fcf: 4.1 },
-  { year: '2033E', rev: 35.3, revGrowth: 13.0, ebit: 25.0, fcf: 6.9 },
+const fullModel = [
+  { year: '2023A', revenue: 7060, revGrowth: 26.0, ebitMargin: 11.0, ufcf: null as number | null, pvUfcf: null as number | null },
+  { year: '2024E', revenue: 8543, revGrowth: 21.0, ebitMargin: 12.0, ufcf: 802, pvUfcf: 750 },
+  { year: '2025E', revenue: 10337, revGrowth: 21.0, ebitMargin: 14.0, ufcf: 1134, pvUfcf: 990 },
+  { year: '2026E', revenue: 12404, revGrowth: 20.0, ebitMargin: 16.0, ufcf: 1555, pvUfcf: 1269 },
+  { year: '2027E', revenue: 14761, revGrowth: 19.0, ebitMargin: 18.0, ufcf: 2085, pvUfcf: 1591 },
+  { year: '2028E', revenue: 17418, revGrowth: 18.0, ebitMargin: 20.0, ufcf: 2736, pvUfcf: 1951 },
+  { year: '2029E', revenue: 20379, revGrowth: 17.0, ebitMargin: 21.0, ufcf: 3361, pvUfcf: 2240 },
+  { year: '2030E', revenue: 23844, revGrowth: 17.0, ebitMargin: 22.0, ufcf: 4121, pvUfcf: 2566 },
+  { year: '2031E', revenue: 27421, revGrowth: 15.0, ebitMargin: 23.0, ufcf: 4968, pvUfcf: 2891 },
+  { year: '2032E', revenue: 31260, revGrowth: 14.0, ebitMargin: 24.0, ufcf: 5910, pvUfcf: 3215 },
+  { year: '2033E', revenue: 35324, revGrowth: 13.0, ebitMargin: 25.0, ufcf: 6958, pvUfcf: 3537 },
 ];
+
+const compsData = [
+  { name: 'Twilio', mult: 8.5, isShop: false },
+  { name: 'HubSpot', mult: 10.5, isShop: false },
+  { name: 'ServiceNow', mult: 14.5, isShop: false },
+  { name: 'CrowdStrike', mult: 16.0, isShop: false },
+  { name: 'SHOP (Applied)', mult: 14.0, isShop: true },
+];
+const peerMedianMultiple = 12.5;
+
+const equityBridge = {
+  sumPvUfcf: 21000, pvTv: 122619, ev: 143619, cash: 5000, debt: 915,
+  equityValue: 147704, shares: 1285, price: 114.94,
+};
+
+const rangeData = { low: 45.00, high: 90.00, compsPrice: 116, target: 115.00 };
+
+function LightTooltip({ active, payload, label, prefix = '', suffix = '' }: any) {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div className="bg-white border border-slate-200 rounded-lg shadow-lg px-3 py-2 text-xs">
+      <div className="font-bold text-slate-700 mb-1">{label}</div>
+      {payload.map((p: any, i: number) => (
+        <div key={i} className="flex items-center gap-2" style={{ color: p.color }}>
+          <span className="font-semibold">{p.name}:</span>
+          <span>{prefix}{p.value}{suffix}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DarkTooltip({ active, payload, label, prefix = '', suffix = '' }: any) {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div className="bg-black border border-emerald-900/50 rounded-lg shadow-xl px-3 py-2 text-xs font-mono">
+      {label && <div className="font-bold text-emerald-400 mb-1">{label}</div>}
+      {payload.map((p: any, i: number) => (
+        <div key={i} className="flex items-center gap-2 text-slate-300">
+          <span>{p.name}:</span>
+          <span className="font-bold text-white">{prefix}{p.value}{suffix}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 // --- TRANSLATIONS (EN & FR) ---
 const dict = {
@@ -61,8 +97,74 @@ const dict = {
     risksTab: "Risk Framework",
     team: "Research Team",
     lead: "Lead: Financial Model & DCF",
-    teamStrategy: "Strategy",
+teamStrategy: "Strategy",
     teamResearch: "Research",
+    command: "Command Center",
+    sector: "Sector",
+    divYield: "Div. Yield",
+    snapshotTitle: "Company Snapshot",
+    snapshotDesc: "Shopify Inc. provides a cloud-based multi-channel commerce platform for merchants globally. Following the 2023 logistics divestiture, it operates as a pure-play, asset-light SaaS and fintech business.",
+    viewCommand: "Open Command Center",
+    commandBadge: "Live Trading Desk",
+    commandTitle: "Market Command Center",
+    commandDesc: "Every number from the pitch, synthesized in real time.",
+    revenueLabel: "Revenue (FY24E)",
+    revGrowthLabel: "Revenue Growth",
+    ebitMarginLabel: "EBIT Margin",
+    fcfYieldLabel: "FCF Yield",
+    evNtmLabel: "EV / NTM Rev",
+    netCashLabel: "Net Cash",
+    priceSynthesis: "Price Target Synthesis",
+    priceSynthesisDesc: "DCF, comps, and live market price on one scale",
+    dcfPriceLabel: "DCF Price",
+    compsPriceLabel: "Comps Price",
+    blendedTargetLabel: "Blended Target",
+    liveLabel: "Live",
+    lowLabel: "52W Low",
+    highLabel: "52W High",
+    waccBuildTitle: "WACC Build",
+    waccBuildDesc: "Bottom-up cost of capital",
+    riskFreeLabel: "Risk-Free Rate",
+    waccResultLabel: "WACC",
+    compsChartTitle: "Comparable Company Multiples",
+    compsChartDesc: "EV / NTM Revenue — peer set vs. applied multiple",
+    peerMedianLabel: "Peer Median",
+    tvCompTitle: "Terminal Value Concentration",
+    tvCompDesc: "Share of enterprise value from the terminal period",
+    tvPercent: "of Enterprise Value",
+    explicitFcfLabel: "Explicit FCF (Yr 1–10)",
+    terminalValLabel: "Terminal Value",
+    bridgeTitle: "DCF → Equity Value Ledger",
+    bridgeDesc: "From unlevered cash flows to price per share",
+    bridgeSumPv: "Sum of PV of UFCF",
+    bridgePvTv: "PV of Terminal Value",
+    bridgeEv: "Enterprise Value",
+    bridgeCash: "Plus: Cash",
+    bridgeDebt: "Less: Total Debt",
+    bridgeEquity: "Implied Equity Value",
+    bridgeShares: "Diluted Shares",
+    bridgePrice: "Implied DCF Price / Share",
+    trajTitle: "Revenue & EBIT Margin Trajectory",
+    trajDesc: "FY23A–FY33E — revenue scale vs. margin expansion",
+    revChartRev: "Revenue",
+    revChartMargin: "EBIT Margin",
+    stressTitle: "Bear-Case Stress Test",
+    stressDesc: "Downside floor under an elevated WACC scenario",
+    stressFloor: "Implied Floor Price",
+    stressNote: "Even in the bear scenario, the model holds near current trading levels — the thesis retains a margin of safety.",
+    pvUfcfLabel: "PV of UFCF",
+    chartFcfTitle: "Unlevered Free Cash Flow Build",
+    chartFcfDesc: "UFCF and PV of UFCF, FY24E – FY33E (USD Millions)",
+    economicMoatTitle: "Economic Moat",
+    moat1Title: "Wide Moat — High Switching Costs",
+    moat1Desc: "Once an enterprise integrates Shopify's APIs into its ERP and payment systems, migrating away is operationally prohibitive. Deep API entanglement creates structural lock-in that compounds over time.",
+    moat2Title: "Two-Sided Network Effects",
+    moat2Desc: "Shopify's 10,000+ app ecosystem means every new merchant increases value for developers. This Metcalfe's-law dynamic accelerates defensibility as enterprise penetration scales.",
+    esgSectionTitle: "ESG Considerations",
+    esg1Title: "Sustainability Fund",
+    esg1Desc: "Shopify's proprietary fund automatically offsets carbon emissions for every delivery processed through Shop Pay — a differentiated, merchant-native ESG credential.",
+    esg2Title: "Inclusive Commerce",
+    esg2Desc: "Shopify's ecosystem disproportionately enables micro-entrepreneurs and minority-owned businesses, providing a tangible 'S' pillar that peer SaaS platforms lack.",
     
     // Action Bar
     contact: "Contact Info",
@@ -94,7 +196,7 @@ const dict = {
     dcfTitle: "10-Year DCF Valuation",
     dcfDesc: "Quantitative framework and operating projections.",
     viewBeta: "View Beta Defense (0.60)",
-    opLeverage: "Projected Operating Leverage (FY24 - FY33)",
+opLeverage: "Revenue & EBIT Margin Build (FY23A – FY33E)",
     rev: "Rev",
     margin: "Margin",
     ufcf: "UFCF",
@@ -143,8 +245,7 @@ const dict = {
       },
       {
         title: "Regulatory / Fintech Risk",
-        risk: "As Shop Pay scales, increasing scrutiny from CFPB/OCC regarding payment processing practices.",
-        mitigant: "Operates as a payment facilitator, not a chartered bank. PCI-DSS Level 1 certification provides a clear compliance path."
+risk: "As Shop Pay scales off-platform, Shopify faces scrutiny from regulators (CFPB, OCC, BoC) regarding payment processing and potential designation as systemically important infrastructure.",        mitigant: "Operates as a payment facilitator, not a chartered bank. PCI-DSS Level 1 certification provides a clear compliance path."
       }
     ],
     
@@ -197,6 +298,72 @@ const dict = {
     lead: "Chef: Modèle Financier & DCF",
     teamStrategy: "Stratégie",
     teamResearch: "Recherche",
+    command: "Centre de Commande",
+    sector: "Secteur",
+    divYield: "Rendement du Dividende",
+    snapshotTitle: "Aperçu de l'Entreprise",
+    snapshotDesc: "Shopify Inc. fournit une plateforme de commerce multicanal infonuagique pour les marchands du monde entier. Depuis la cession de sa division logistique en 2023, l'entreprise fonctionne comme une entité SaaS et fintech pure, légère en actifs.",
+    viewCommand: "Ouvrir le Centre de Commande",
+    commandBadge: "Bureau de Négociation en Direct",
+    commandTitle: "Centre de Commande du Marché",
+    commandDesc: "Chaque chiffre du pitch, synthétisé en temps réel.",
+    revenueLabel: "Revenu (EX24E)",
+    revGrowthLabel: "Croissance du Revenu",
+    ebitMarginLabel: "Marge EBIT",
+    fcfYieldLabel: "Rendement FCF",
+    evNtmLabel: "VE / Rev NTM",
+    netCashLabel: "Trésorerie Nette",
+    priceSynthesis: "Synthèse du Prix Cible",
+    priceSynthesisDesc: "Prix DCF, comparables et marché en direct sur une même échelle",
+    dcfPriceLabel: "Prix DCF",
+    compsPriceLabel: "Prix Comparables",
+    blendedTargetLabel: "Cible Pondérée",
+    liveLabel: "En Direct",
+    lowLabel: "Bas 52 Sem.",
+    highLabel: "Haut 52 Sem.",
+    waccBuildTitle: "Construction du CMPC",
+    waccBuildDesc: "Coût du capital, méthode ascendante",
+    riskFreeLabel: "Taux Sans Risque",
+    waccResultLabel: "CMPC",
+    compsChartTitle: "Multiples des Sociétés Comparables",
+    compsChartDesc: "VE / Revenu NTM — ensemble de pairs vs multiple appliqué",
+    peerMedianLabel: "Médiane des Pairs",
+    tvCompTitle: "Concentration de la Valeur Terminale",
+    tvCompDesc: "Part de la valeur d'entreprise provenant de la période terminale",
+    tvPercent: "de la Valeur d'Entreprise",
+    explicitFcfLabel: "FCF Explicite (An 1–10)",
+    terminalValLabel: "Valeur Terminale",
+    bridgeTitle: "Registre DCF → Valeur des Capitaux Propres",
+    bridgeDesc: "Des flux de trésorerie non endettés au prix par action",
+    bridgeSumPv: "Somme de la VA du UFCF",
+    bridgePvTv: "VA de la Valeur Terminale",
+    bridgeEv: "Valeur d'Entreprise",
+    bridgeCash: "Plus : Trésorerie",
+    bridgeDebt: "Moins : Dette Totale",
+    bridgeEquity: "Valeur des Capitaux Propres Implicite",
+    bridgeShares: "Actions Diluées",
+    bridgePrice: "Prix DCF Implicite / Action",
+    trajTitle: "Trajectoire du Revenu et de la Marge EBIT",
+    trajDesc: "EX23A–EX33E — échelle de revenu vs expansion de la marge",
+    revChartRev: "Revenu",
+    revChartMargin: "Marge EBIT",
+    stressTitle: "Test de Résistance (Scénario Pessimiste)",
+    stressDesc: "Plancher de valorisation sous un CMPC élevé",
+    stressFloor: "Prix Plancher Implicite",
+    stressNote: "Même dans le scénario pessimiste, le modèle se maintient près des niveaux actuels — la thèse conserve une marge de sécurité.",
+    pvUfcfLabel: "VA du UFCF",
+    chartFcfTitle: "Construction du Flux de Trésorerie Non Endetté",
+    chartFcfDesc: "UFCF et VA du UFCF, EX24E – EX33E (Millions USD)",
+    economicMoatTitle: "Avantage Économique",
+    moat1Title: "Avantage Large — Coûts de Transfert Élevés",
+    moat1Desc: "Une fois qu'une entreprise intègre les API de Shopify à son ERP et à ses systèmes de paiement, migrer devient opérationnellement prohibitif. L'enchevêtrement technique profond crée un verrouillage structurel qui se renforce avec le temps.",
+    moat2Title: "Effets de Réseau Bilatéraux",
+    moat2Desc: "L'écosystème de plus de 10 000 applications de Shopify signifie que chaque nouveau marchand augmente la valeur pour les développeurs. Cette dynamique de type loi de Metcalfe accélère la défensabilité à mesure que la pénétration en entreprise progresse.",
+    esgSectionTitle: "Considérations ESG",
+    esg1Title: "Fonds de Durabilité",
+    esg1Desc: "Le fonds propriétaire de Shopify compense automatiquement les émissions de carbone pour chaque livraison traitée via Shop Pay — un atout ESG différencié et propre aux marchands.",
+    esg2Title: "Commerce Inclusif",
+    esg2Desc: "L'écosystème de Shopify favorise de manière disproportionnée les micro-entrepreneurs et les entreprises appartenant à des minorités, offrant un pilier « S » tangible que les plateformes SaaS concurrentes n'ont pas.",
     
     // Action Bar
     contact: "Coordonnées",
@@ -277,8 +444,7 @@ const dict = {
       },
       {
         title: "Risque Réglementaire / Fintech",
-        risk: "À mesure que Shop Pay se développe, la surveillance des régulateurs (CFPB/OCC) s'intensifie concernant les pratiques de traitement des paiements.",
-        mitigant: "Agit comme un facilitateur de paiement, non comme une banque agréée. La certification PCI-DSS de niveau 1 offre une voie de conformité claire."
+risk: "À mesure que Shop Pay se développe hors plateforme, Shopify fait face à la surveillance des régulateurs (CFPB, OCC, BdC) concernant le traitement des paiements et une possible désignation comme infrastructure d'importance systémique.",        mitigant: "Agit comme un facilitateur de paiement, non comme une banque agréée. La certification PCI-DSS de niveau 1 offre une voie de conformité claire."
       }
     ],
     
@@ -391,14 +557,13 @@ export default function App() {
 
   const realizedReturn = (((livePrice - reportBasePrice) / reportBasePrice) * 100).toFixed(2);
 
-  // Dynamically calculate projections based on the Smart Volatility Engine
-  const liveProjections = useMemo(() => {
-    return baseProjections.map(p => ({
-      ...p,
-      rev: (p.rev * volatilityMultiplier).toFixed(2),
-      ebit: (p.ebit * (1 + (volatilityMultiplier - 1) * 0.2)).toFixed(1), // Margins fluctuate less than revenue
-      fcf: (p.fcf * volatilityMultiplier).toFixed(2),
-      trend: volatilityMultiplier >= 1.0 ? 'up' : 'down'
+  const liveFullModel = useMemo(() => {
+    return fullModel.map(d => ({
+      ...d,
+      revenueB: parseFloat(((d.revenue / 1000) * volatilityMultiplier).toFixed(2)),
+      ebitMargin: parseFloat((d.ebitMargin * (1 + (volatilityMultiplier - 1) * 0.2)).toFixed(1)),
+      ufcf: d.ufcf ? Math.round(d.ufcf * volatilityMultiplier) : null,
+      pvUfcf: d.pvUfcf ? Math.round(d.pvUfcf * volatilityMultiplier) : null,
     }));
   }, [volatilityMultiplier]);
 
@@ -411,7 +576,49 @@ export default function App() {
     };
   };
   const selectedMetric = getMetricData();
+const tickerItems = [
+    { label: 'SHOP', value: `$${livePrice.toFixed(2)}`, color: marketTrend === 'down' ? 'text-red-400' : 'text-emerald-400' },
+    { label: lang === 'en' ? 'TGT' : 'CIBLE', value: '$115.00', color: 'text-emerald-400' },
+    { label: lang === 'en' ? 'UPSIDE' : 'HAUSSE', value: '+39%', color: 'text-emerald-400' },
+    { label: 'WACC', value: '7.0%', color: 'text-amber-400' },
+    { label: 'TGR', value: '4.0%', color: 'text-amber-400' },
+    { label: 'β', value: '0.60', color: 'text-amber-400' },
+    { label: 'EV/NTM', value: '11.0x', color: 'text-slate-300' },
+    { label: lang === 'en' ? 'PEER MED' : 'MÉD. PAIRS', value: '12.5x', color: 'text-slate-300' },
+    { label: lang === 'en' ? 'NET CASH' : 'TRÉS. NETTE', value: '$4.1B', color: 'text-slate-300' },
+    { label: lang === 'en' ? 'FCF YIELD' : 'REND. FCF', value: '~2.8%', color: 'text-slate-300' },
+  ];
 
+  const keyMetricsData = [
+    { label: t.revenueLabel, value: '$8.5B' },
+    { label: t.revGrowthLabel, value: '21.0%' },
+    { label: t.ebitMarginLabel, value: '12.0%' },
+    { label: t.fcfYieldLabel, value: '~2.8%' },
+    { label: t.evNtmLabel, value: '11.0x' },
+    { label: t.netCashLabel, value: '$4.1B' },
+  ];
+
+  const waccChartData = [
+    { label: t.riskFreeLabel, value: 4.0, isTotal: false },
+    { label: 'β × ERP', value: 3.0, isTotal: false },
+    { label: t.waccResultLabel, value: 7.0, isTotal: true },
+  ];
+
+  const tvPieData = [
+    { name: t.explicitFcfLabel, value: equityBridge.sumPvUfcf },
+    { name: t.terminalValLabel, value: equityBridge.pvTv },
+  ];
+
+  const bridgeRows = [
+    { label: t.bridgeSumPv, value: `$${equityBridge.sumPvUfcf.toLocaleString()}M` },
+    { label: t.bridgePvTv, value: `$${equityBridge.pvTv.toLocaleString()}M` },
+    { label: t.bridgeEv, value: `$${equityBridge.ev.toLocaleString()}M`, bold: true },
+    { label: t.bridgeCash, value: `+$${equityBridge.cash.toLocaleString()}M` },
+    { label: t.bridgeDebt, value: `−$${equityBridge.debt.toLocaleString()}M` },
+    { label: t.bridgeEquity, value: `$${equityBridge.equityValue.toLocaleString()}M`, bold: true },
+    { label: t.bridgeShares, value: `${equityBridge.shares.toLocaleString()}M` },
+    { label: t.bridgePrice, value: `$${equityBridge.price.toFixed(2)}`, highlight: true },
+  ];
   // --- GEMINI API SECURE INTEGRATION (Connecting to your route.ts) ---
   const handleAiSubmit = async (textOverride?: string) => {
     const textToSubmit = textOverride || aiInput;
@@ -437,7 +644,11 @@ export default function App() {
     4. SHORT & PUNCHY: 2 to 3 sentences maximum for pitch answers. Keep it moving.
     5. FORMATTING: Use plain text only. NO markdown (no **, no bullet points). Use the exact HTML <a> tags provided in rule 2 when redirecting.
     
-    Data to rely on: Target Price $115.00 (+39% Upside), WACC 7.0%, TGR 4.0%. 10-year DCF model used. Market Cap ~$106B.
+Data to rely on: Target Price $115.00 (+39% Upside), blended 50/50 from DCF and Comps. WACC 7.0% (Risk-Free 4.0% + Beta 0.60 x ERP 5.0%), TGR 4.0%.
+    10-year DCF: Sum PV of UFCF $21,000M + PV of Terminal Value $122,619M (85.4% of EV) = Enterprise Value $143,619M; +Cash $5,000M -Debt $915M = Equity Value $147,704M / 1,285M diluted shares = $114.94 DCF price.
+    Comps: EV/NTM Revenue multiples of Twilio 8.5x, HubSpot 10.5x, Peer Median 12.5x, ServiceNow 14.5x, CrowdStrike 16.0x; 14.0x applied to SHOP implies a $116 Comps price.
+    Bear-case stress test at WACC 8.5% implies an ~$82/share floor.
+    Market Cap ~$106B, FY24E Revenue $8.5B (+21% YoY), EBIT Margin 12.0%, FCF Yield ~2.8%, EV/NTM Rev 11.0x, Net Cash $4.1B.
     Core thesis: Shopify is an Enterprise OS now. Discarding logistics immediately boosts FCF margins by ~400 bps.
     Reply strictly in ${lang === 'en' ? 'English' : 'French'}.`;
 
@@ -461,7 +672,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col md:flex-row selection:bg-emerald-200">
-      
+
+      <style>{`
+        @keyframes ticker-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .ticker-track { display: flex; width: max-content; animation: ticker-scroll 38s linear infinite; }
+        .ticker-track:hover { animation-play-state: paused; }
+      `}</style>
+
       {/* MODAL FOR METRIC EXPLANATIONS */}
       {selectedMetric && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
@@ -534,13 +751,17 @@ export default function App() {
         <div className="flex flex-row md:flex-col overflow-x-auto md:overflow-visible p-4 gap-2 flex-grow">
           {[
             { id: 'executive', icon: Activity, label: t.exec },
+            { id: 'command', icon: Terminal, label: t.command, live: true },
             { id: 'financials', icon: PieChart, label: t.financials },
             { id: 'strategy', icon: Zap, label: t.moat },
             { id: 'risks', icon: ShieldAlert, label: t.risksTab },
           ].map((item) => (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => {
+                setActiveTab(item.id);
+                requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+              }}
               className={`flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-bold transition-all duration-300 whitespace-nowrap outline-none ${
                 activeTab === item.id 
                   ? 'bg-emerald-600 text-white shadow-[0_0_15px_rgba(16,185,129,0.3)] transform translate-x-0 md:translate-x-2' 
@@ -549,6 +770,9 @@ export default function App() {
             >
               <item.icon size={18} className={activeTab === item.id ? 'animate-pulse' : ''} />
               {item.label}
+              {item.live && (
+                <span className="ml-auto flex h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              )}
             </button>
           ))}
         </div>
@@ -656,6 +880,22 @@ export default function App() {
                    <div className="font-extrabold text-white">~1,285M</div>
                  </div>
               </div>
+              <div className="w-px h-10 bg-slate-700 hidden sm:block"></div>
+              <div className="flex items-center gap-2 text-slate-300">
+                 <Building2 size={18} className="text-emerald-500" />
+                 <div>
+                   <div className="text-[10px] uppercase tracking-widest font-bold text-slate-500">{t.sector}</div>
+                   <div className="font-extrabold text-white">Enterprise SaaS</div>
+                 </div>
+              </div>
+              <div className="w-px h-10 bg-slate-700 hidden sm:block"></div>
+              <div className="flex items-center gap-2 text-slate-300">
+                 <Percent size={18} className="text-emerald-500" />
+                 <div>
+                   <div className="text-[10px] uppercase tracking-widest font-bold text-slate-500">{t.divYield}</div>
+                   <div className="font-extrabold text-white">0.00%</div>
+                 </div>
+              </div>
             </div>
 
             {/* INTERACTIVE METRICS HEADER (LIVE) */}
@@ -735,14 +975,229 @@ export default function App() {
                 <p className="text-emerald-50 leading-relaxed mb-6 font-medium relative z-10">
                   {t.ourDesc}
                 </p>
-                <div className="bg-black/20 p-4 rounded-xl text-sm text-emerald-100 border border-white/10 flex items-start gap-3 relative z-10 backdrop-blur-sm">
+               <div className="bg-black/20 p-4 rounded-xl text-sm text-emerald-100 border border-white/10 flex items-start gap-3 relative z-10 backdrop-blur-sm">
                   <Info size={16} className="shrink-0 mt-0.5 text-emerald-400" />
                   <p>{t.fcfExpansion}</p>
                 </div>
               </div>
             </div>
-          </div>
 
+            <div className="mt-6 bg-slate-50 rounded-2xl p-6 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">{t.snapshotTitle}</h3>
+                <p className="text-slate-600 leading-relaxed max-w-2xl">{t.snapshotDesc}</p>
+              </div>
+              <button
+                onClick={() => setActiveTab('command')}
+                className="shrink-0 inline-flex items-center gap-2 bg-slate-900 hover:bg-black text-white font-bold px-5 py-3 rounded-xl transition-colors whitespace-nowrap"
+              >
+                <Terminal size={16} /> {t.viewCommand}
+              </button>
+            </div>
+          </div>
+{/* TAB 2: COMMAND CENTER (Live Trading / Market Command Center) */}
+          <div className={`transition-all duration-500 ${activeTab === 'command' ? 'opacity-100 translate-y-0' : 'opacity-0 hidden translate-y-4'}`}>
+            <div
+              className="relative -mx-6 lg:-mx-12 -mt-6 lg:-mt-12 overflow-hidden bg-[#05070a] text-emerald-50"
+              style={{
+                backgroundImage: 'repeating-linear-gradient(180deg, rgba(16,185,129,0.035) 0px, rgba(16,185,129,0.035) 1px, transparent 1px, transparent 3px)'
+              }}
+            >
+              <div className="border-b border-emerald-500/20 bg-black overflow-hidden">
+                <div className="ticker-track py-2.5">
+                  {[...tickerItems, ...tickerItems].map((item, i) => (
+                    <div key={i} className="flex items-center gap-2 px-6 whitespace-nowrap font-mono text-xs">
+                      <span className="text-slate-500">{item.label}</span>
+                      <span className={`font-bold ${item.color}`}>{item.value}</span>
+                      <span className="text-emerald-900 ml-4">│</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-6 lg:p-12">
+                <div className="flex items-center gap-3 mb-2">
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                  </span>
+                  <span className="text-emerald-400 text-xs font-mono uppercase tracking-[0.3em]">{t.commandBadge}</span>
+                </div>
+                <h2 className="text-4xl font-extrabold text-white mb-2 tracking-tight">{t.commandTitle}</h2>
+                <p className="text-emerald-200/50 text-lg font-light mb-10">{t.commandDesc}</p>
+
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+                  {keyMetricsData.map((m, i) => (
+                    <div key={i} className="bg-black/60 border border-emerald-900/40 rounded-xl p-4 hover:border-emerald-500/50 transition-colors">
+                      <div className="text-[10px] uppercase tracking-widest text-slate-500 font-mono mb-1">{m.label}</div>
+                      <div className="text-xl font-extrabold text-white font-mono">{m.value}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="bg-black/60 border border-emerald-900/40 rounded-2xl p-6 mb-6">
+                  <div className="flex items-center justify-between mb-16 flex-wrap gap-4">
+                    <div>
+                      <h3 className="text-sm font-mono uppercase tracking-widest text-emerald-400 mb-1">{t.priceSynthesis}</h3>
+                      <p className="text-xs text-slate-500">{t.priceSynthesisDesc}</p>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[10px] uppercase tracking-widest text-slate-500 font-mono">{t.liveLabel}</div>
+                      <div className={`text-2xl font-extrabold font-mono ${marketTrend === 'down' ? 'text-red-400' : 'text-amber-400'}`}>
+                        ${livePrice.toFixed(2)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="relative h-1.5 bg-slate-800 rounded-full mx-4">
+                    <div
+                      className="absolute h-1.5 bg-slate-600 rounded-full"
+                      style={{ left: `${(rangeData.low / 130) * 100}%`, width: `${((rangeData.high - rangeData.low) / 130) * 100}%` }}
+                    ></div>
+
+                    <div className="absolute flex flex-col items-center -translate-x-1/2" style={{ left: `${(rangeData.low / 130) * 100}%`, top: '14px' }}>
+                      <div className="w-px h-3 bg-slate-500 mb-1"></div>
+                      <div className="text-[9px] font-mono text-slate-500">{t.lowLabel}</div>
+                      <div className="text-xs font-mono font-bold text-slate-300">${rangeData.low.toFixed(2)}</div>
+                    </div>
+
+                    <div className="absolute flex flex-col items-center -translate-x-1/2" style={{ left: `${(rangeData.high / 130) * 100}%`, top: '14px' }}>
+                      <div className="w-px h-3 bg-slate-500 mb-1"></div>
+                      <div className="text-[9px] font-mono text-slate-500">{t.highLabel}</div>
+                      <div className="text-xs font-mono font-bold text-slate-300">${rangeData.high.toFixed(2)}</div>
+                    </div>
+
+                    <div
+                      className="absolute -translate-x-1/2 flex flex-col items-center transition-all duration-1000 ease-out"
+                      style={{ left: `${Math.min(97, Math.max(3, (livePrice / 130) * 100))}%`, top: '-34px' }}
+                    >
+                      <div className="text-[9px] font-mono font-bold text-amber-400 mb-1">{t.liveLabel}</div>
+                      <div className={`w-3 h-3 rotate-45 ${marketTrend === 'down' ? 'bg-red-400' : 'bg-amber-400'} shadow-[0_0_10px_rgba(251,191,36,0.6)]`}></div>
+                    </div>
+
+                    <div className="absolute -translate-x-1/2 flex flex-col items-center" style={{ left: `${(rangeData.target / 130) * 100}%`, top: '-64px' }}>
+                      <div className="bg-emerald-500 text-black text-[10px] font-mono font-extrabold px-2 py-1 rounded mb-1 shadow-[0_0_15px_rgba(16,185,129,0.5)] whitespace-nowrap">
+                        {t.blendedTargetLabel} ${rangeData.target.toFixed(2)}
+                      </div>
+                      <div className="w-0.5 h-6 bg-emerald-500"></div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-6 justify-center mt-10 pt-4 border-t border-slate-800 font-mono text-xs">
+                    <div className="flex items-center gap-2"><span className="text-slate-500">{t.dcfPriceLabel}</span><span className="font-bold text-white">${equityBridge.price.toFixed(2)}</span></div>
+                    <div className="flex items-center gap-2"><span className="text-slate-500">{t.compsPriceLabel}</span><span className="font-bold text-white">${rangeData.compsPrice.toFixed(2)}</span></div>
+                    <div className="flex items-center gap-2"><span className="text-slate-500">{t.blendedTargetLabel}</span><span className="font-bold text-emerald-400">${rangeData.target.toFixed(2)}</span></div>
+                  </div>
+                </div>
+
+                <div className="grid lg:grid-cols-2 gap-6 mb-6">
+                  <div className="bg-black/60 border border-emerald-900/40 rounded-2xl p-6">
+                    <h3 className="text-sm font-mono uppercase tracking-widest text-emerald-400 mb-1">{t.trajTitle}</h3>
+                    <p className="text-xs text-slate-500 mb-4">{t.trajDesc}</p>
+                    <ResponsiveContainer width="100%" height={240}>
+                      <ComposedChart data={liveFullModel} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                        <XAxis dataKey="year" tick={{ fill: '#64748b', fontSize: 9, fontFamily: 'monospace' }} axisLine={{ stroke: '#1e293b' }} tickLine={false} interval={1} />
+                        <YAxis yAxisId="left" tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'monospace' }} axisLine={false} tickLine={false} unit="B" />
+                        <YAxis yAxisId="right" orientation="right" tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'monospace' }} axisLine={false} tickLine={false} unit="%" />
+                        <Tooltip content={<DarkTooltip />} cursor={{ fill: 'rgba(16,185,129,0.05)' }} />
+                        <Bar yAxisId="left" dataKey="revenueB" fill="#0d9488" radius={[3, 3, 0, 0]} name={t.revChartRev} />
+                        <Line yAxisId="right" type="monotone" dataKey="ebitMargin" stroke="#f59e0b" strokeWidth={2} dot={{ r: 2, fill: '#f59e0b' }} name={t.revChartMargin} />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  <div className="bg-black/60 border border-emerald-900/40 rounded-2xl p-6">
+                    <h3 className="text-sm font-mono uppercase tracking-widest text-emerald-400 mb-1">{t.compsChartTitle}</h3>
+                    <p className="text-xs text-slate-500 mb-4">{t.compsChartDesc}</p>
+                    <ResponsiveContainer width="100%" height={240}>
+                      <BarChart data={compsData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                        <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 9, fontFamily: 'monospace' }} axisLine={{ stroke: '#1e293b' }} tickLine={false} interval={0} angle={-15} textAnchor="end" height={45} />
+                        <YAxis tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'monospace' }} axisLine={false} tickLine={false} unit="x" />
+                        <Tooltip content={<DarkTooltip suffix="x" />} cursor={{ fill: 'rgba(16,185,129,0.05)' }} />
+                        <ReferenceLine y={peerMedianMultiple} stroke="#f59e0b" strokeDasharray="4 4" label={{ value: `${t.peerMedianLabel} ${peerMedianMultiple}x`, position: 'insideTopLeft', fill: '#f59e0b', fontSize: 9, fontFamily: 'monospace' }} />
+                        <Bar dataKey="mult" radius={[6, 6, 0, 0]}>
+                          {compsData.map((entry, i) => (
+                            <Cell key={i} fill={entry.isShop ? '#10b981' : '#334155'} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="grid lg:grid-cols-3 gap-6 mb-6">
+                  <div className="bg-black/60 border border-emerald-900/40 rounded-2xl p-6">
+                    <h3 className="text-sm font-mono uppercase tracking-widest text-emerald-400 mb-1">{t.waccBuildTitle}</h3>
+                    <p className="text-xs text-slate-500 mb-4">{t.waccBuildDesc}</p>
+                    <ResponsiveContainer width="100%" height={180}>
+                      <BarChart data={waccChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                        <XAxis dataKey="label" tick={{ fill: '#64748b', fontSize: 9, fontFamily: 'monospace' }} axisLine={{ stroke: '#1e293b' }} tickLine={false} />
+                        <YAxis tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'monospace' }} axisLine={false} tickLine={false} unit="%" />
+                        <Tooltip content={<DarkTooltip suffix="%" />} cursor={{ fill: 'rgba(16,185,129,0.05)' }} />
+                        <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+                          {waccChartData.map((entry, i) => (
+                            <Cell key={i} fill={entry.isTotal ? '#10b981' : '#f59e0b'} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  <div className="bg-black/60 border border-emerald-900/40 rounded-2xl p-6">
+                    <h3 className="text-sm font-mono uppercase tracking-widest text-emerald-400 mb-1">{t.tvCompTitle}</h3>
+                    <p className="text-xs text-slate-500 mb-4">{t.tvCompDesc}</p>
+                    <div className="relative">
+                      <ResponsiveContainer width="100%" height={180}>
+                        <RePieChart>
+                          <Pie data={tvPieData} dataKey="value" innerRadius={48} outerRadius={72} paddingAngle={3} stroke="none">
+                            <Cell fill="#f59e0b" />
+                            <Cell fill="#10b981" />
+                          </Pie>
+                          <Tooltip content={<DarkTooltip prefix="$" suffix="M" />} />
+                        </RePieChart>
+                      </ResponsiveContainer>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                        <div className="text-xl font-extrabold text-emerald-400 font-mono">85.4%</div>
+                        <div className="text-[8px] uppercase tracking-widest text-slate-500 text-center px-4">{t.tvPercent}</div>
+                      </div>
+                    </div>
+                    <div className="flex justify-center gap-5 mt-1 font-mono text-[10px]">
+                      <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500"></span><span className="text-slate-400">{t.explicitFcfLabel}</span></div>
+                      <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span><span className="text-slate-400">{t.terminalValLabel}</span></div>
+                    </div>
+                  </div>
+
+                  <div className="bg-black/60 border border-red-900/30 rounded-2xl p-6 flex flex-col">
+                    <h3 className="text-sm font-mono uppercase tracking-widest text-red-400 mb-1">{t.stressTitle}</h3>
+                    <p className="text-xs text-slate-500 mb-4">{t.stressDesc}</p>
+                    <div className="flex-1 flex flex-col items-center justify-center">
+                      <div className="text-[10px] uppercase tracking-widest text-slate-500 font-mono mb-1">WACC 8.5%</div>
+                      <div className="text-4xl font-extrabold text-red-400 font-mono mb-1">$82</div>
+                      <div className="text-[9px] uppercase tracking-widest text-slate-500 font-mono">{t.stressFloor}</div>
+                    </div>
+                    <p className="text-[10px] text-slate-500 leading-relaxed mt-4 pt-4 border-t border-slate-800">{t.stressNote}</p>
+                  </div>
+                </div>
+
+                <div className="bg-black/60 border border-emerald-900/40 rounded-2xl p-6">
+                  <h3 className="text-sm font-mono uppercase tracking-widest text-emerald-400 mb-1">{t.bridgeTitle}</h3>
+                  <p className="text-xs text-slate-500 mb-6">{t.bridgeDesc}</p>
+                  <div className="font-mono text-sm divide-y divide-slate-800">
+                    {bridgeRows.map((row, i) => (
+                      <div key={i} className={`flex justify-between items-center py-2.5 ${row.highlight ? 'bg-emerald-500/10 -mx-2 px-2 rounded-lg mt-1' : ''}`}>
+                        <span className={`text-slate-400 ${row.bold ? 'font-bold text-slate-200' : ''}`}>{row.label}</span>
+                        <span className={`${row.highlight ? 'text-emerald-400 text-lg font-extrabold' : row.bold ? 'text-white font-bold' : 'text-slate-300'}`}>{row.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
           {/* TAB 2: FINANCIAL ENGINE & PROJECTIONS */}
           <div className={`transition-all duration-500 ${activeTab === 'financials' ? 'opacity-100 translate-y-0' : 'opacity-0 hidden translate-y-4'}`}>
             <div className="mb-10 flex flex-col md:flex-row justify-between md:items-end gap-4">
@@ -759,39 +1214,50 @@ export default function App() {
             </div>
 
             <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm mb-8 overflow-hidden">
-              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest mb-6 flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest mb-1 flex items-center gap-2">
                 <BarChart3 size={18} className="text-emerald-600" /> {t.opLeverage}
               </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {liveProjections.map((p, i) => (
-                  <div key={i} className="bg-slate-50 rounded-xl p-5 border border-slate-100 hover:border-emerald-200 transition-colors group relative overflow-hidden">
-                    <div className="absolute -right-2 -top-2 opacity-5">
-                      {p.trend === 'up' ? <TrendingUp size={60} className="text-emerald-500" /> : <TrendingDown size={60} className="text-red-500" />}
-                    </div>
-                    <div className="text-lg font-extrabold text-slate-900 mb-4 relative z-10">{p.year}</div>
-                    <div className="space-y-3 relative z-10">
-                      <div className="flex justify-between items-end">
-                        <span className="text-xs font-bold text-slate-500 uppercase">{t.rev}</span>
-                        <span className={`text-sm font-extrabold flex items-center gap-1 transition-colors ${p.trend === 'up' ? 'text-emerald-700' : 'text-slate-900'}`}>
-                          ${p.rev}B {p.trend === 'up' ? <TrendingUp size={14} className="text-emerald-500" /> : <TrendingDown size={14} className="text-red-400" />}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-end">
-                        <span className="text-xs font-bold text-slate-500 uppercase">{t.margin}</span>
-                        <span className={`text-sm font-extrabold flex items-center gap-1 transition-colors ${p.trend === 'up' ? 'text-emerald-600' : 'text-slate-600'}`}>
-                          {p.ebit}% {p.trend === 'up' ? <TrendingUp size={14} className="text-emerald-500" /> : <TrendingDown size={14} className="text-red-400" />}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-end border-t border-slate-200 pt-2">
-                        <span className="text-xs font-bold text-slate-500 uppercase">{t.ufcf}</span>
-                        <span className={`text-sm font-extrabold flex items-center gap-1 transition-colors ${p.trend === 'up' ? 'text-emerald-700' : 'text-slate-900'}`}>
-                          ${p.fcf}B {p.trend === 'up' ? <TrendingUp size={14} className="text-emerald-500" /> : <TrendingDown size={14} className="text-red-400" />}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <p className="text-sm text-slate-500 mb-6">{t.trajDesc}</p>
+              <ResponsiveContainer width="100%" height={340}>
+                <ComposedChart data={liveFullModel} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <XAxis dataKey="year" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={{ stroke: '#e2e8f0' }} tickLine={false} />
+                  <YAxis yAxisId="left" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} unit="B" />
+                  <YAxis yAxisId="right" orientation="right" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
+                  <Tooltip content={<LightTooltip />} />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+<Bar yAxisId="left" dataKey="revenueB" fill="#059669" radius={[4, 4, 0, 0]} name={t.rev} />
+                  <Line yAxisId="right" type="monotone" dataKey="ebitMargin" stroke="#d97706" strokeWidth={2.5} dot={{ r: 3 }} name={t.margin} />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm mb-8 overflow-hidden">
+              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest mb-1 flex items-center gap-2">
+                <Activity size={18} className="text-emerald-600" /> {t.chartFcfTitle}
+              </h3>
+              <p className="text-sm text-slate-500 mb-6">{t.chartFcfDesc}</p>
+              <ResponsiveContainer width="100%" height={280}>
+                <AreaChart data={liveFullModel.filter(d => d.ufcf !== null)} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="ufcfGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="pvGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <XAxis dataKey="year" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={{ stroke: '#e2e8f0' }} tickLine={false} />
+                  <YAxis tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} unit="M" />
+                  <Tooltip content={<LightTooltip prefix="$" suffix="M" />} />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                  <Area type="monotone" dataKey="ufcf" name={t.ufcf} stroke="#10b981" fill="url(#ufcfGradient)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="pvUfcf" name={t.pvUfcfLabel} stroke="#6366f1" fill="url(#pvGradient)" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
 
             <div className="bg-slate-900 p-8 rounded-2xl shadow-xl mb-8 relative overflow-hidden">
@@ -915,8 +1381,52 @@ export default function App() {
                     <h3 className="text-xl font-extrabold text-slate-900 mb-2">{item.title}</h3>
                     <p className="text-slate-600 leading-relaxed text-lg">{item.desc}</p>
                   </div>
-                </div>
+         </div>
               ))}
+            </div>
+
+            <div className="mt-12">
+              <h3 className="text-2xl font-extrabold text-slate-900 mb-6 flex items-center gap-2">
+                <Lock size={22} className="text-emerald-600" /> {t.economicMoatTitle}
+              </h3>
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="bg-slate-900 text-white p-2.5 rounded-xl"><Lock size={20} /></div>
+                    <h4 className="text-lg font-extrabold text-slate-900">{t.moat1Title}</h4>
+                  </div>
+                  <p className="text-slate-600 leading-relaxed">{t.moat1Desc}</p>
+                </div>
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="bg-slate-900 text-white p-2.5 rounded-xl"><Network size={20} /></div>
+                    <h4 className="text-lg font-extrabold text-slate-900">{t.moat2Title}</h4>
+                  </div>
+                  <p className="text-slate-600 leading-relaxed">{t.moat2Desc}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-12">
+              <h3 className="text-2xl font-extrabold text-slate-900 mb-6 flex items-center gap-2">
+                <Leaf size={22} className="text-emerald-600" /> {t.esgSectionTitle}
+              </h3>
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="bg-emerald-50 p-6 rounded-2xl border border-emerald-200">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="bg-emerald-600 text-white p-2.5 rounded-xl"><Leaf size={20} /></div>
+                    <h4 className="text-lg font-extrabold text-slate-900">{t.esg1Title}</h4>
+                  </div>
+                  <p className="text-slate-700 leading-relaxed">{t.esg1Desc}</p>
+                </div>
+                <div className="bg-emerald-50 p-6 rounded-2xl border border-emerald-200">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="bg-emerald-600 text-white p-2.5 rounded-xl"><Heart size={20} /></div>
+                    <h4 className="text-lg font-extrabold text-slate-900">{t.esg2Title}</h4>
+                  </div>
+                  <p className="text-slate-700 leading-relaxed">{t.esg2Desc}</p>
+                </div>
+              </div>
             </div>
           </div>
 
